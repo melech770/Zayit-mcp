@@ -125,6 +125,51 @@ cloudflared tunnel --url http://localhost:3000
 - ה־tunnel מכניס תעבורה דרך Tailscale או Cloudflare. הנתונים עצמם לא עולים לענן; השאילתות עוברות דרכם.
 - אם המחשב נרדם או השרת נסגר, הכתובת מפסיקה לעבוד.
 
+## העברה ל־Hugging Face Spaces
+
+Space מסוג Docker מריץ את אותו קוד, עם כתובת קבועה. השלבים:
+
+**1. העלה את המסד ל־Dataset פרטי** (פעם אחת). הקובץ נמצא אצל זית אחרי התקנה, בכ־1 ג״ב ומעלה:
+
+```bash
+pip install -U huggingface_hub
+hf auth login
+hf upload <USER>/zayit-db ~/.local/share/io.github.kdroidfilter.seforimapp/databases/seforim.db seforim.db --repo-type dataset --private
+```
+
+הכתובת שתיווצר: `https://huggingface.co/datasets/<USER>/zayit-db/resolve/main/seforim.db`
+
+אל תוריד את `seforim.db.buildstate` מ־GitHub Releases של SeforimLibrary. זה לא המסד של האפליקציה, יש לו טבלאות אחרות.
+
+**2. צור Space** — https://huggingface.co/new-space, SDK: Docker, תבנית Blank.
+
+**3. דחוף את הקוד** (עותק זמני, בלי `node_modules`):
+
+```bash
+cp -r mcp-server /tmp/zayit-space && cd /tmp/zayit-space
+rm -rf node_modules dist test .git
+cp hf/README.md README.md
+hf upload <USER>/zayit-mcp . --repo-type space
+```
+
+**4. הגדר ב־Space → Settings → Variables and secrets:**
+
+| שם | סוג | ערך |
+| --- | --- | --- |
+| `MCP_PATH_TOKEN` | secret | מחרוזת אקראית ארוכה — הסיסמה של הכתובת |
+| `SEFORIM_DB_URL` | variable | כתובת ה־Dataset מסעיף 1 |
+| `SEFORIM_DB_TOKEN` | secret | טוקן HF עם הרשאת קריאה (אם ה־Dataset פרטי) |
+| `MCP_AUTH_TOKEN` | secret, רשות | אם הלקוח תומך בכותרות |
+
+**5. הכתובת:** `https://<USER>-zayit-mcp.hf.space/mcp/<MCP_PATH_TOKEN>`
+
+בהפעלה הראשונה הלוגים מראים הורדה של המסד ובניית אינדקס. זה לוקח דקות. אחר כך אפשר לחבר את הכתובת ב־Claude.ai או ב־ChatGPT.
+
+מה שכדאי לדעת:
+- הדיסק ב־Space חינמי הוא זמני. בכל הפעלה מחדש המסד יורד שוב והאינדקס נבנה מחדו. Persistent storage (בתשלום) שומר אותם.
+- Space חינמי נרדם אחרי 48 שעות בלי שימוש. הבקשה הראשונה מעירה אותו, ולפעמים לוקח לה דקה עד שה־AI מקבל תשובה.
+- ה־Space יכול להיות פרטי או ציבורי. הגישה ל־MCP מוגנת בכל מקרה ב־`MCP_PATH_TOKEN`.
+
 ## הכלים
 
 | כלי | מה הוא עושה |
@@ -157,5 +202,5 @@ GitHub Pages מגיש קבצים סטטיים בלבד. אין בו תהליך �
 האפשרויות בפועל:
 
 1. **מקומי** — הקוד ב־GitHub, והמודל מריץ אותו על המחשב שלך דרך stdio. עובד עם Claude Desktop, Claude Code, Cursor, VS Code, Codex ו־LM Studio.
-2. **שרת remote** — מריצים את השרת במצב `--http` על אחסון שמריץ Node ויש לו את `seforim.db` (VPS, Railway, Fly.io, Render, Docker על שרת שלך).GitHub Actions בונה את הפרויקט ובודק אותו, אבל לא מארח אותו.
+2. **שרת remote** — מריצים את השרת במצב `--http` על אחסון שמריץ Node ויש לו את `seforim.db`: Hugging Face Spaces (מדריך למעלה), VPS, Railway, Fly.io, Render, או Docker על שרת שלך. GitHub Actions בונה את הפרויקט ובודק אותו, אבל לא מארח אותו.
 3. **פרסום חבילה** — `npm publish` מתוך `mcp-server`, ואז `npx zayit-mcp` אצל המשתמש.

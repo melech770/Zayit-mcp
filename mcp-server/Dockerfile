@@ -11,8 +11,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# 7860 is the port a Hugging Face Docker Space expects; change PORT for other hosts.
 ENV SEFORIM_DB=/data/seforim.db \
-    PORT=3000
-EXPOSE 3000
-# Mount the database and its index: -v /path/on/host:/data
-CMD ["node", "dist/index.js", "serve", "--http", "3000"]
+    PORT=7860
+EXPOSE 7860
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
