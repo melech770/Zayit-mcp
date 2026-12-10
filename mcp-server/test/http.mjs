@@ -50,6 +50,37 @@ console.log("http search hits:", body.count);
 
 await client.close();
 await running.close();
+
+// Secret path: clients that cannot send headers (Claude.ai, ChatGPT) use this.
+const secretPort = port + 1;
+const secret = "smoke-secret-path";
+const tunnelled = await startHttpServer({
+  dbPath,
+  indexPath,
+  port: secretPort,
+  host: "127.0.0.1",
+  pathToken: secret,
+});
+assert.match(tunnelled.url, new RegExp(`/mcp/${secret}$`));
+
+for (const wrong of ["/mcp", "/mcp/nope", "/"]) {
+  const res = await fetch(`http://127.0.0.1:${secretPort}${wrong}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+  });
+  assert.equal(res.status, 404, `${wrong} is not the secret path`);
+}
+
+const keyed = new Client({ name: "http-key", version: "0.0.0" });
+const keyedTransport = new StreamableHTTPClientTransport(
+  new URL(`http://127.0.0.1:${secretPort}/mcp/${secret}`),
+);
+await keyed.connect(keyedTransport);
+assert.equal((await keyed.listTools()).tools.length, 12);
+await keyed.close();
+await tunnelled.close();
+
 db.close();
 fs.rmSync(dbPath, { force: true });
 fs.rmSync(indexPath, { force: true });

@@ -9,6 +9,12 @@ export interface HttpOptions {
   host: string;
   /** When set, every call must send `Authorization: Bearer <token>`. */
   token?: string;
+  /**
+   * When set, /mcp is served only at /mcp/<secret> (or ?key=<secret>), so an
+   * unguessable URL alone protects a public tunnel from clients that cannot
+   * send headers (Claude.ai, ChatGPT connectors).
+   */
+  pathToken?: string;
 }
 
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -81,7 +87,11 @@ export function startHttpServer(options: HttpOptions): Promise<{ url: string; cl
       return;
     }
 
-    if (url.pathname !== "/mcp" && url.pathname !== "/") {
+    const isMcpPath = opts.pathToken
+      ? url.pathname === `/mcp/${opts.pathToken}` || url.searchParams.get("key") === opts.pathToken
+      : url.pathname === "/mcp" || url.pathname === "/";
+    if (!isMcpPath) {
+      // A wrong secret path looks like a missing page, not like a valid endpoint.
       res.writeHead(404, { "Content-Type": "application/json" }).end(JSON.stringify({ error: "not found" }));
       return;
     }
@@ -125,7 +135,8 @@ export function startHttpServer(options: HttpOptions): Promise<{ url: string; cl
     server.listen(options.port, options.host, () => {
       const address = server.address();
       const port = typeof address === "object" && address ? address.port : options.port;
-      const url = `http://${options.host === "0.0.0.0" ? "localhost" : options.host}:${port}/mcp`;
+      const suffix = options.pathToken ? `/mcp/${options.pathToken}` : "/mcp";
+      const url = `http://${options.host === "0.0.0.0" ? "localhost" : options.host}:${port}${suffix}`;
       resolve({
         url,
         close: () =>

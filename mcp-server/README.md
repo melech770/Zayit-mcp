@@ -85,6 +85,46 @@ docker run -p 3000:3000 -e MCP_AUTH_TOKEN=secret -v /path/to/data:/data zayit-mc
 }
 ```
 
+## מול AI אונליין (Claude.ai, ChatGPT)
+
+השרת נשאר על המחשב שלך; נותנים לו כתובת HTTPS ציבורית עם tunnel. שני הצדדים: המחשב דולק, והפקודה רצה.
+
+1. הפעל את השרת עם סיסמה בכתובת (ללקוחות שאין להם שדה כותרות):
+
+```bash
+MCP_PATH_TOKEN=בחר-מחרוזת-אקראית-ארוכה node dist/index.js serve \
+  --db ~/.local/share/io.github.kdroidfilter.seforimapp/databases/seforim.db \
+  --http 3000
+```
+
+2. פתח tunnel. ב־EndeavourOS, עם Tailscale (כתובת קבועה, חינם):
+
+```bash
+sudo pacman -S tailscale
+sudo systemctl enable --now tailscaled
+sudo tailscale up
+sudo tailscale funnel --bg 3000
+tailscale funnel status
+```
+
+הפלט נותן `https://<שם-המחשב>.<tailnet>.ts.net`. הכתובת של ה־MCP היא `https://<שם-המחשב>.<tailnet>.ts.net/mcp/<המחרוזת>`.
+
+חלופה בלי Tailscale (כתובת שמתחלפת בכל הפעלה):
+
+```bash
+sudo pacman -S cloudflared
+cloudflared tunnel --url http://localhost:3000
+```
+
+3. הוסף את הכתובת בלקוח:
+- **Claude.ai** (Pro/Max): Settings → Connectors → Add custom connector, והדבק את הכתובת.
+- **ChatGPT** (Plus/Pro): Settings → Connectors → הפעל developer mode → Add, והדבק את הכתובת.
+
+מה שכדאי לדעת:
+- כל מי שיש לו הכתובת יכול לקרוא את הספרייה. שמור על `MCP_PATH_TOKEN` בסוד. אם הלקוח תומך בכותרות, הוסף גם `MCP_AUTH_TOKEN` ושלח `Authorization: Bearer <token>`.
+- ה־tunnel מכניס תעבורה דרך Tailscale או Cloudflare. הנתונים עצמם לא עולים לענן; השאילתות עוברות דרכם.
+- אם המחשב נרדם או השרת נסגר, הכתובת מפסיקה לעבוד.
+
 ## הכלים
 
 | כלי | מה הוא עושה |

@@ -24,6 +24,7 @@ Options:
   --index <path>   full-text index (default: <db>.mcp-index.db)
   --http [port]    Serve over HTTP on POST /mcp instead of stdio (default port: $PORT or 3000)
   --host <name>    Address to listen on with --http (default 0.0.0.0)
+  --path-token <s> With --http: serve only at /mcp/<s>; for clients that cannot send headers
   --client <name>  With setup: "claude" (default) or "cursor"
   --print          With setup: print the JSON instead of changing a file
   --no-index       With setup: do not build the search index
@@ -32,6 +33,7 @@ Options:
 Environment:
   SEFORIM_DB       database path, same as --db
   MCP_AUTH_TOKEN   when set, /mcp requires "Authorization: Bearer <token>"
+  MCP_PATH_TOKEN   when set, /mcp is served only at /mcp/<value>
   -h, --help       Show this help
   -v, --version    Show the version`;
 
@@ -156,6 +158,7 @@ async function main(): Promise<void> {
       port,
       host,
       token: process.env.MCP_AUTH_TOKEN || undefined,
+      pathToken: process.env.MCP_PATH_TOKEN || option("--path-token") || undefined,
     });
     console.error(`zayit-mcp ready — database: ${dbPath} — ${running.url}`);
     return;
