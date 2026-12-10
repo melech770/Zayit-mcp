@@ -5,6 +5,7 @@
 - `SeforimLibrary/`: composite build providing domain + persistence (`core`, `dao`, `generator`), consumed as `io.github.kdroidfilter.seforimlibrary:*`.
 - Shared modules: `htmlparser/`, `icons/`, `logger/`, `navigation/`, `pagination/`, `texteffects/`, `jewel/`, `network/`.
 - Codegen: `cataloggen/` generates `PrecomputedCatalog.kt` used by the app.
+- `mcp-server/`: TypeScript MCP server over `seforim.db` (stdio and HTTP); it has its own `package.json`, README and tests.
 - Tests live next to code under `src/<target>Test/kotlin` (e.g., `SeforimApp/src/jvmTest`).
 
 ## Build, Test, and Development Commands
@@ -15,6 +16,7 @@
 - `./gradlew :SeforimApp:jvmTest` (or `./gradlew test`) — run tests (desktop-only or all).
 - `./gradlew :SeforimApp:lint` — run static checks.
 - `SEFORIM_DB=/path/to/seforim.db ./gradlew :cataloggen:generatePrecomputedCatalog` — regenerate the precomputed catalog.
+- `cd mcp-server && npm ci && npm run build && npm run smoke` — build and test the MCP server (`npm run smoke:http` for the HTTP transport).
 
 ## Coding Style & Naming Conventions
 - Kotlin + Compose; 4-space indentation; keep lines ~120 chars.
